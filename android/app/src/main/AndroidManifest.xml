@@ -1,0 +1,72 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="com.example.geomaster">
+
+    <!-- ========================= -->
+    <!-- PERMISOS DE LOCALIZACIÓN -->
+    <!-- ========================= -->
+
+    <!-- Acceso a ubicación -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- Permiso para usar ubicación falsa (Mock Location) -->
+    <!-- Requiere que el usuario seleccione la app en Opciones de Desarrollador -->
+    <uses-permission
+        android:name="android.permission.ACCESS_MOCK_LOCATION"
+        tools:ignore="MockLocation" />
+
+    <!-- Foreground services -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
+    <!-- OBLIGATORIO en Android 14+ cuando se usa foregroundServiceType="location" -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+
+    <!-- ========================= -->
+    <!-- APLICACIÓN -->
+    <!-- ========================= -->
+    <application
+        android:name="${applicationName}"
+        android:label="GeoMaster"
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true"
+        tools:targetApi="31">
+
+        <!-- ========================= -->
+        <!-- ACTIVIDAD PRINCIPAL -->
+        <!-- ========================= -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- ========================= -->
+        <!-- SERVICE DE MOCK LOCATION -->
+        <!-- ========================= -->
+        <!-- Servicio foreground que inyecta ubicación falsa al sistema -->
+        <service
+            android:name=".mocklocation.MockLocationService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
+        <!-- ========================= -->
+        <!-- FLUTTER -->
+        <!-- ========================= -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+
+    </application>
+</manifest>
