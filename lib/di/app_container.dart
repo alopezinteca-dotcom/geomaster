@@ -11,11 +11,12 @@ import '../infrastructure/repositories/sqlite/sqlite_evidence_repository.dart';
 /// Este es el ÚNICO lugar del sistema donde:
 /// - Se conectan las capas (Application ↔ Infrastructure)
 /// - Se deciden las implementaciones concretas
-/// - Se accede a IO / plataforma cuando es necesario
+/// - Se realiza el wiring de dependencias
 ///
-/// El resto del sistema NO conoce esta clase.
+/// El dominio, la aplicación y la infraestructura
+/// NO conocen esta clase.
 class AppContainer {
-  /// Singleton simple para mantener dependencias vivas en la app.
+  /// Singleton simple para mantener dependencias vivas.
   static final AppContainer instance = AppContainer._internal();
 
   AppContainer._internal();
@@ -23,7 +24,7 @@ class AppContainer {
   // --- Base de datos ---
   late final AppDatabase _database;
 
-  // --- Repositorios (puertos) ---
+  // --- Repositorios ---
   late final EvidenceRepository evidenceRepository;
 
   // --- Casos de uso ---
@@ -35,17 +36,23 @@ class AppContainer {
   /// Usa:
   /// - SQLite en disco
   /// - Repositorio SQLite real
-  ///
-  /// El acceso a IO está delegado a `database_connection.dart`.
+  /// - Use cases con persistencia automática
   Future<void> initProduction() async {
+    // Abrimos la conexión real a la base de datos
     final executor = await openDatabase();
     _database = AppDatabase(executor);
 
+    // Inyectamos la implementación real del repositorio
     evidenceRepository = SqliteEvidenceRepository(_database);
 
-    createEvidenceUseCase = const CreateEvidenceUseCase();
-    createSimulatedEvidenceUseCase =
-        const CreateSimulatedEvidenceUseCase();
+    // Creamos los casos de uso con el repositorio inyectado
+    createEvidenceUseCase = CreateEvidenceUseCase(
+      repository: evidenceRepository,
+    );
+
+    createSimulatedEvidenceUseCase = CreateSimulatedEvidenceUseCase(
+      repository: evidenceRepository,
+    );
   }
 
   /// Inicializa el contenedor para TEST / DESARROLLO.
@@ -54,20 +61,24 @@ class AppContainer {
   /// - Base de datos en memoria
   /// - Repositorio en memoria
   ///
-  /// NO hay acceso a disco ni a plugins Flutter.
+  /// NO hay IO ni plugins Flutter.
   void initForTesting() {
     _database = AppDatabase.inMemory();
 
     evidenceRepository = InMemoryEvidenceRepository();
 
-    createEvidenceUseCase = const CreateEvidenceUseCase();
-    createSimulatedEvidenceUseCase =
-        const CreateSimulatedEvidenceUseCase();
+    createEvidenceUseCase = CreateEvidenceUseCase(
+      repository: evidenceRepository,
+    );
+
+    createSimulatedEvidenceUseCase = CreateSimulatedEvidenceUseCase(
+      repository: evidenceRepository,
+    );
   }
 
   /// Libera recursos de infraestructura.
   ///
-  /// Debe llamarse al cerrar la app o entre tests si aplica.
+  /// Llamar al cerrar la app o al finalizar tests.
   Future<void> dispose() async {
     await _database.close();
   }
